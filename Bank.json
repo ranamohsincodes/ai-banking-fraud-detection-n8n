@@ -1,0 +1,355 @@
+{
+  "name": "Bank",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "a8749c12-e383-4d16-86fd-ac41e8b1611f",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1g35VxWwcIKYjP-iccGRISHYQ2BGYwzwKlIQsxggQsp8",
+          "mode": "list",
+          "cachedResultName": "Bank_Fraud_System",
+          "cachedResultUrl": "your_token"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Transactions",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1g35VxWwcIKYjP-iccGRISHYQ2BGYwzwKlIQsxggQsp8/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        0
+      ],
+      "id": "399ec9ed-abd5-4393-8129-0cc151467235",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CuB9lcmcsTWBHNqk",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().filter(item => {\n  const amount = Number(item.json.Txn_Amount);\n  const avg = Number(item.json.Avg_Spend);\n  const status = String(item.json.Card_Status || 'ACTIVE').trim();\n  return amount >= (avg * 3) && status === 'ACTIVE';\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "ea633812-944f-4bc6-84f6-3c50697010fc",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "models/gemini-3-flash-preview"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are a Senior Bank Fraud & AML Risk Analyst. Analyze this transaction and give a concise 2-line risk assessment with a Risk Score (1-100):\nCustomer: {{ $json.Customer_Name }}\nNormal Avg Spend: PKR {{ $json.Avg_Spend }}\nCurrent Transaction: PKR {{ $json.Txn_Amount }} at {{ $json.Merchant }} ({{ $json.Location }}) at {{ $json.Txn_Time }}.\nOutput format:\nRisk Score: [Score]/100 | Reason: [1 crisp sentence]\n"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "6a857b70-8df0-4a6d-9f00-94055421a3e3",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "YOUR_TOKEN",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "Token",
+              "value": "YOUR_TOEKN"
+            },
+            {
+              "name": "=body",
+              "value": "=🚨 *BANK FRAUD ALERT* 🚨\nDear {{ $('Code in JavaScript').item.json.Customer_Name }}, an unusual transaction of *PKR {{ $('Code in JavaScript').item.json.Txn_Amount }}* was attempted at *{{ $('Code in JavaScript').item.json.Merchant }}* ({{ $('Code in JavaScript').item.json.Location }}) on Card ending *{{ $('Code in JavaScript').item.json.Card_Last4 }}*.\n\nAI Assessment: {{ $json.content.parts[0].text }}\n\nReply *1* if this was you, or reply *2* to immediately *FREEZE* yo"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1040,
+        0
+      ],
+      "id": "5b4a81f1-bd51-4d3f-b92a-846233366223",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1g35VxWwcIKYjP-iccGRISHYQ2BGYwzwKlIQsxggQsp8",
+          "mode": "list",
+          "cachedResultName": "Bank_Fraud_System",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1g35VxWwcIKYjP-iccGRISHYQ2BGYwzwKlIQsxggQsp8/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Transactions",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1g35VxWwcIKYjP-iccGRISHYQ2BGYwzwKlIQsxggQsp8/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Txn_ID": "={{ $('Code in JavaScript').item.json.Txn_ID }}",
+            "Card_Status": "ALERT_SENT",
+            "AI_Risk_Report": "={{ $('Message a model').item.json.content.parts[0].text }}"
+          },
+          "matchingColumns": [
+            "Txn_ID"
+          ],
+          "schema": [
+            {
+              "id": "Txn_ID",
+              "displayName": "Txn_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Customer_Name",
+              "displayName": "Customer_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Card_Last4",
+              "displayName": "Card_Last4",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Card_Status",
+              "displayName": "Card_Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Avg_Spend",
+              "displayName": "Avg_Spend",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Txn_Amount",
+              "displayName": "Txn_Amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Merchant",
+              "displayName": "Merchant",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Location",
+              "displayName": "Location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Txn_Time",
+              "displayName": "Txn_Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "AI_Risk_Report",
+              "displayName": "AI_Risk_Report",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1264,
+        0
+      ],
+      "id": "c27e8971-29be-4db6-9475-a19f7e98d3d6",
+      "name": "Update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CuB9lcmcsTWBHNqk",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "7eeac715-18dc-4747-8e98-2dccdec967eb",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "523f4f323b51fdc98e3e1f59e1d0ad795f2e9b250c01d8b8b101c560dd21823e"
+  },
+  "nodeGroups": [],
+  "id": "GqY9QeDDOfvHz00K",
+  "tags": []
+}

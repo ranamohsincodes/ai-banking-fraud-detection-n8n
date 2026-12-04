@@ -1,0 +1,276 @@
+{
+  "name": "Bank_Card_Freeze_Webhook",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "166abeac-f9b8-4b70-87fc-2e525938777f",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "e5aafbb0-2c69-4582-9476-49916f0a393a",
+      "name": "Webhook",
+      "webhookId": "166abeac-f9b8-4b70-87fc-2e525938777f"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json.body?.data || $input.first().json.data || {};\nconst reply = String(data.body || '').trim();\nconst rawPhone = String(data.from || '').replace('@c.us', '').trim();\n\nif (reply === '2' && rawPhone) {\n  return [{ json: { Phone: rawPhone, Reply: reply } }];\n}\nreturn [];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "729840da-e1e2-4c0f-8abc-6a00d76557b6",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1g35VxWwcIKYjP-iccGRISHYQ2BGYwzwKlIQsxggQsp8",
+          "mode": "list",
+          "cachedResultName": "Bank_Fraud_System",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1g35VxWwcIKYjP-iccGRISHYQ2BGYwzwKlIQsxggQsp8/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Transactions",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1g35VxWwcIKYjP-iccGRISHYQ2BGYwzwKlIQsxggQsp8/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Phone": "={{ $json.Phone }}",
+            "Card_Status": "FROZEN"
+          },
+          "matchingColumns": [
+            "Phone"
+          ],
+          "schema": [
+            {
+              "id": "Txn_ID",
+              "displayName": "Txn_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Customer_Name",
+              "displayName": "Customer_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Card_Last4",
+              "displayName": "Card_Last4",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Card_Status",
+              "displayName": "Card_Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Avg_Spend",
+              "displayName": "Avg_Spend",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Txn_Amount",
+              "displayName": "Txn_Amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Merchant",
+              "displayName": "Merchant",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Location",
+              "displayName": "Location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Txn_Time",
+              "displayName": "Txn_Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "AI_Risk_Report",
+              "displayName": "AI_Risk_Report",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        448,
+        0
+      ],
+      "id": "d69403aa-04a4-409d-be82-b4f7e7cc80e2",
+      "name": "Update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CuB9lcmcsTWBHNqk",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "YOUR_TOEKN",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "token",
+              "value": "YOUR TOEKN
+"
+            },
+            {
+              "name": "body",
+              "value": "🔒 *CARD FROZEN* 🔒 Your Card has been immediately *FROZEN* due to reported unauthorized activity. Our Fraud Investigation Team has been notified."
+            },
+            {
+              "name": "to",
+              "value": "={{ $('Code in JavaScript').item.json.Phone }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        672,
+        0
+      ],
+      "id": "78468cb8-2cec-4950-9ed5-eeefef68d88b",
+      "name": "HTTP Request"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row in sheet": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "41959fab-86f6-4d39-a85d-01e8305329d0",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "523f4f323b51fdc98e3e1f59e1d0ad795f2e9b250c01d8b8b101c560dd21823e"
+  },
+  "nodeGroups": [],
+  "id": "TQ9lbfEawxnR3Ieh",
+  "tags": []
+}
